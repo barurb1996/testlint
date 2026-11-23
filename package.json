@@ -1,0 +1,28 @@
+{
+  "name": "testlint-cli",
+  "version": "0.0.0",
+  "description": "Linter for test code: catches common mistakes in AI-generated and hand-written tests (Playwright, Selenium, Cucumber, JUnit).",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "testlint": "dist/cli.js" },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run lint && npm run typecheck && npm test"
+  },
+  "keywords": ["testing", "lint", "playwright", "selenium", "cucumber", "junit", "ai", "qa", "sdet"],
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "eslint": "^9.0.0",
+    "typescript": "^5.5.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^2.0.0"
+  }
+}
