@@ -9,12 +9,15 @@ export interface Config {
   exclude: string[];
   /** Per-rule override: severity, or "off". */
   rules: Record<string, Severity | "off">;
+  /** Also lint files that do not look like test code (default: false). */
+  allFiles: boolean;
 }
 
 export const defaultConfig: Config = {
   include: ["."],
   exclude: ["node_modules", "dist", ".git"],
   rules: {},
+  allFiles: false,
 };
 
 export const CONFIG_FILE = ".testlintrc.json";
@@ -32,5 +35,6 @@ export async function loadConfig(cwd: string): Promise<Config> {
     include: parsed.include ?? defaultConfig.include,
     exclude: parsed.exclude ?? defaultConfig.exclude,
     rules: parsed.rules ?? defaultConfig.rules,
+    allFiles: parsed.allFiles ?? defaultConfig.allFiles,
   };
 }

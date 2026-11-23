@@ -7,9 +7,11 @@ import type { SyntaxNode } from "../../parsers/tree-sitter.js";
 const SKIP_ANNOTATIONS = new Set(["Disabled", "Ignore"]);
 const TEST_ANNOTATIONS = new Set(["Test", "ParameterizedTest", "RepeatedTest"]);
 
+/** `@Disabled("why")`, `@Ignore(FIREFOX)` (condition), `@Ignore(value = EDGE, reason = "why")`: any non-empty argument counts. */
 function hasReason(annotation: SyntaxNode): boolean {
-  const reasons = [...annotationPositional(annotation), annotationPairs(annotation).get("value"), annotationPairs(annotation).get("description")];
-  return reasons.some((r) => (javaString(r) ?? "").trim().length > 0);
+  const pairs = annotationPairs(annotation);
+  const candidates = [...annotationPositional(annotation), ...["value", "reason", "description"].map((k) => pairs.get(k))];
+  return candidates.some((c) => c !== undefined && (javaString(c) === undefined || javaString(c)?.trim() !== ""));
 }
 
 export function checkJava({ ast, file, report }: RuleContext): void {

@@ -21,11 +21,6 @@ export const brittleSelector: Rule = {
       const callee = calleeText(call);
       const args = callArgs(call);
 
-      if (name === "nth" && args[0]?.type === "number" && args[0].text !== "0") {
-        report({ message: `Positional locator .nth(${args[0].text}); prefer a role, label or test id.`, location: loc(call) });
-        continue;
-      }
-
       const fn = call.childForFieldName("function");
       const objectText = fn?.type === "member_expression" ? (fn.childForFieldName("object")?.text ?? "") : "";
       const isSelectorCall =

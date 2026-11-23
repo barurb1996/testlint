@@ -47,7 +47,12 @@ export const tautologicalAssertion: Rule = {
         if (!subject) continue;
         const m = matcherOf(call);
         if (!m) continue;
-        if (isLiteral(subject)) {
+        const expected = m.args[0];
+        const deliberateFailure =
+          !m.negated && SAME_VALUE_MATCHERS.has(m.matcher) && isLiteral(expected) && expected?.text !== subject.text;
+        if (deliberateFailure) {
+          continue; // expect(true).toBe(false): the "must not get here" idiom, always fails
+        } else if (isLiteral(subject)) {
           report({ message: `Asserting on the literal ${subject.text} proves nothing; assert on a real value.`, location: loc(call) });
         } else if (!m.negated && SAME_VALUE_MATCHERS.has(m.matcher) && m.args[0] && sameSimpleExpression(subject, m.args[0])) {
           report({ message: `${subject.text} is compared with itself.`, location: loc(call) });

@@ -27,9 +27,12 @@ Config goes in `.testlintrc.json`:
 {
   "include": ["tests"],
   "exclude": ["node_modules"],
-  "rules": { "no-hard-sleep": "error", "some-rule": "off" }
+  "rules": { "no-hard-sleep": "error", "some-rule": "off" },
+  "allFiles": false
 }
 ```
+
+By default testlint only analyses files that look like test code (a `test`/`spec`/`e2e`/`pages`/`steps` directory, a `.test.`/`.spec.` file name, a `*Test.java`/`*Page.java` name, or any file that contains tests). Set `"allFiles": true` to lint everything.
 
 ## Rules
 
@@ -38,12 +41,20 @@ Config goes in `.testlintrc.json`:
 | `no-assertion` | error | Tests with no `expect`/`assert`/`verify*`/`check*` call, including empty tests |
 | `tautological-assertion` | error | `expect(true).toBe(true)`, `expect(x).toBe(x)`, `assert(true)` |
 | `no-hard-sleep` | warning | `waitForTimeout`, `sleep`, `await new Promise(r => setTimeout(r, n))` |
-| `brittle-selector` | warning | Positional/absolute XPath, `:nth-child`, deep CSS chains, generated class names, `.nth(n)` |
+| `brittle-selector` | warning | Positional/absolute XPath, `:nth-child`, deep CSS chains, generated class names (`.nth(n)` on semantic locators is deliberately not flagged) |
 | `skipped-test` | warning / error | `.skip`/`xit`/`.fixme` without a comment; `.only` is always an error |
 
 Java specifics: tests are methods annotated `@Test`, `@ParameterizedTest` or `@RepeatedTest`. `@Test(expected = ...)` / `@Test(expectedExceptions = ...)` count as an assertion. `@Disabled`/`@Ignore`/`@Test(enabled = false)` need a reason or a nearby comment. JUnit 3 style (`testFoo()` methods) is not detected.
 
-`no-assertion` is a heuristic: a helper whose name does not start with `assert`, `verify`, `check`, `ensure`, `validate` or `expect` is not recognised as an assertion. Silence individual cases with a comment (below) or rename the helper.
+`no-assertion` is a heuristic. A test counts as asserting when it calls something named `expect*`, `assert*`, `verify*`, `ensure*`, `validate*`, `check*`, `should*` or `fail*` (also inside a camelCase name, e.g. `searchAndValidate`), or one of these that throws when its condition is not met:
+
+- explicit waits (`wait.until`, `driver.wait(until...)`, `waitForURL`, Awaitility `untilAsserted`)
+- Testing Library queries (`getByText`, `findByRole`) and Cypress `cy.get` / `cy.contains`
+- page-object matchers (`page.toBeVisible()`), RestAssured `.then()`, `@Test(expected = ...)`
+- Karate / Cucumber runners (`runFeature*`, any call passing a `.feature` path)
+- a helper defined in the **same file** that itself contains one of the above (followed up to 3 levels)
+
+Helpers defined in other files are not followed; rename them to `verify*`/`assert*` or silence the finding with a comment.
 
 ## Suppressing findings
 

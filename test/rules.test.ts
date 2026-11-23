@@ -16,7 +16,7 @@ const lines = (f: Finding[]) => f.map((x) => x.location.line);
 
 describe("no-assertion", () => {
   it("flags tests without assertions", async () => {
-    expect(lines(await lint("no-assertion", "no-assertion/bad.ts"))).toEqual([3, 7, 9]);
+    expect(lines(await lint("no-assertion", "no-assertion/bad.ts"))).toEqual([3, 7, 9, 14, 18, 26]);
   });
   it("accepts tests with assertions, helpers, skips", async () => {
     expect(await lint("no-assertion", "no-assertion/good.ts")).toEqual([]);
@@ -43,7 +43,7 @@ describe("no-hard-sleep", () => {
 
 describe("brittle-selector", () => {
   it("flags layout-bound selectors", async () => {
-    expect(lines(await lint("brittle-selector", "brittle-selector/bad.ts"))).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(lines(await lint("brittle-selector", "brittle-selector/bad.ts"))).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
   });
   it("accepts stable selectors", async () => {
     expect(await lint("brittle-selector", "brittle-selector/good.ts")).toEqual([]);
@@ -68,7 +68,7 @@ describe("skipped-test", () => {
 
 describe("java", () => {
   it("no-assertion: flags tests without assertions", async () => {
-    expect(lines(await lint("no-assertion", "no-assertion/BadTest.java"))).toEqual([2, 7, 10]);
+    expect(lines(await lint("no-assertion", "no-assertion/BadTest.java"))).toEqual([2, 7, 10, 17, 22]);
   });
   it("no-assertion: accepts assertions, verify, expected exceptions, helpers, disabled tests", async () => {
     expect(await lint("no-assertion", "no-assertion/GoodTest.java")).toEqual([]);

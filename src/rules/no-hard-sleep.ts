@@ -1,6 +1,17 @@
 import { callArgs, calleeName, calleeText, loc } from "../adapters/js-utils.js";
 import type { Rule } from "../core/types.js";
+import type { SyntaxNode } from "../parsers/tree-sitter.js";
 import { checkJava } from "./java/no-hard-sleep.js";
+
+const MOCK_FACTORY = /^(?:mockImplementation|mockImplementationOnce|fn|spyOn)$/;
+
+/** True if the node sits inside `jest.fn(...)` / `vi.fn(...)` / `.mockImplementation(...)`, i.e. simulated latency. */
+function isInsideMock(node: SyntaxNode): boolean {
+  for (let cur = node.parent; cur; cur = cur.parent) {
+    if (cur.type === "call_expression" && MOCK_FACTORY.test(calleeName(cur))) return true;
+  }
+  return false;
+}
 
 export const noHardSleep: Rule = {
   id: "no-hard-sleep",
@@ -26,13 +37,15 @@ export const noHardSleep: Rule = {
         });
       }
     }
-    // await new Promise(r => setTimeout(r, 1000))
+    // await new Promise(r => setTimeout(r, 1000)); ignores setTimeout(r, 0) (flush the queue) and latency simulated inside mocks
     for (const n of ast.root.descendantsOfType("new_expression")) {
       if (n.childForFieldName("constructor")?.text !== "Promise") continue;
-      const usesTimeout = n.descendantsOfType("call_expression").some((c) => calleeText(c) === "setTimeout");
-      if (usesTimeout) {
-        report({ message: "Hard sleep via setTimeout in a Promise. Wait for a condition instead.", location: loc(n) });
-      }
+      const timeout = n.descendantsOfType("call_expression").find((c) => calleeText(c) === "setTimeout");
+      if (!timeout) continue;
+      const delay = callArgs(timeout)[1];
+      if (delay?.type === "number" && Number(delay.text) === 0) continue;
+      if (isInsideMock(n)) continue;
+      report({ message: "Hard sleep via setTimeout in a Promise. Wait for a condition instead.", location: loc(n) });
     }
   },
 };

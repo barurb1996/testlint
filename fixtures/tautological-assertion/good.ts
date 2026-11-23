@@ -12,3 +12,12 @@ test("real comparison", () => {
 test("async matchers", async () => {
   await expect(fetchData()).resolves.toBe("x");
 });
+
+test("deliberate failure idiom", async () => {
+  try {
+    await mustThrow();
+    expect(true).toBe(false);
+  } catch (error) {
+    expect(error).toBeDefined();
+  }
+});

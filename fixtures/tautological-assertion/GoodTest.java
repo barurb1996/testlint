@@ -9,3 +9,15 @@ public class GoodTest {
         assertThat(user.getName()).isEqualTo("bob");
     }
 }
+
+class DeliberateFailure {
+    @Test
+    void mustThrow() {
+        try {
+            service.run();
+            assertTrue(false);
+        } catch (IllegalStateException expected) {
+            assertNotNull(expected);
+        }
+    }
+}

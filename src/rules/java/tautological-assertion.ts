@@ -15,8 +15,10 @@ export function checkJava({ ast, report }: RuleContext): void {
     const name = invName(call);
     const args = invArgs(call);
 
-    if (BOOLEAN_ASSERTS.has(name) && args.some((a) => a.type === "true" || a.type === "false")) {
-      report({ message: `${name}(<boolean literal>) is decided at write time and tests nothing.`, location: loc(call) });
+    // assertTrue(true) / assertFalse(false) always pass; assertTrue(false) is a deliberate failure, not flagged.
+    const alwaysPasses = args.some((a) => (name === "assertTrue" && a.type === "true") || (name === "assertFalse" && a.type === "false"));
+    if (BOOLEAN_ASSERTS.has(name)) {
+      if (alwaysPasses) report({ message: `${name}(${args.find((a) => a.type === "true" || a.type === "false")?.text}) always passes and tests nothing.`, location: loc(call) });
       continue;
     }
 

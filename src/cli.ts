@@ -44,7 +44,8 @@ async function main(): Promise<number> {
   const cwd = process.cwd();
   const config = await loadConfig(cwd);
   const include = positionals.length > 0 ? positionals : config.include;
-  const files = await collectFiles(cwd, include, config.exclude);
+  const { files, skipped } = await collectFiles(cwd, include, config.exclude);
+  for (const s of skipped) process.stderr.write(`testlint: skipped ${s.path} (${s.reason})\n`);
   const findings = await runRules(files, allRules, config);
 
   const out = values.format === "json" ? formatJson(findings, files.length) : formatConsole(findings, files.length);
@@ -52,10 +53,13 @@ async function main(): Promise<number> {
   return findings.some((f) => f.severity === "error") ? 1 : 0;
 }
 
+// Set exitCode instead of calling process.exit(): exit() can truncate large output still queued on a pipe.
 main().then(
-  (code) => process.exit(code),
+  (code) => {
+    process.exitCode = code;
+  },
   (err) => {
     process.stderr.write(`testlint: ${err instanceof Error ? err.message : String(err)}\n`);
-    process.exit(2);
+    process.exitCode = 2;
   },
 );

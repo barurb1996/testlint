@@ -51,3 +51,60 @@ public class GoodTest {
         driver.get("/");
     }
 }
+
+class WaitAndHelperTest {
+    @Test
+    void explicitWait() {
+        driver.get("/");
+        wait.until(ExpectedConditions.titleIs("Home"));
+    }
+
+    @Test
+    void awaitility() {
+        service.start();
+        await().atMost(5, SECONDS).untilAsserted(() -> assertEquals(1, 1));
+    }
+
+    @Test
+    void sameClassHelper() {
+        runElementStateTest("x");
+    }
+
+    void runElementStateTest(String id) {
+        assertEquals(id, driver.findElement(By.id(id)).getText());
+    }
+}
+
+class KarateRunners {
+    @Test
+    void runsFeature() {
+        runFeatureTest("browse/subject-browse.feature");
+    }
+
+    @Test
+    void runsFluent() {
+        feature("classpath:promin/import.feature").run();
+    }
+
+    @Test
+    void runsDirectory() {
+        Results results = Runner.path("classpath:features").parallel(1);
+    }
+}
+
+class KarateRunnerVariants {
+    @Test
+    void concatenatedPath() {
+        runFeature(BASE_PATH + "mediated-requests.feature");
+    }
+
+    @Test
+    void namedOnly() {
+        runFeatureTest("capabilities");
+    }
+
+    @Test
+    void severalFeatures() {
+        runFeatures(Arrays.asList(FEATURES), 4, null);
+    }
+}

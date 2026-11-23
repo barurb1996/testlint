@@ -4,6 +4,7 @@ import { findJsTests } from "../adapters/js-tests.js";
 import { languageFor, parseSource } from "../parsers/tree-sitter.js";
 import type { Config } from "./config.js";
 import { applySuppressions } from "./suppress.js";
+import { looksLikeTestPath } from "./testfile.js";
 import type { Finding, ParsedSource, Rule, SourceFile } from "./types.js";
 
 async function parseFile(file: SourceFile): Promise<{ ast: ParsedSource; dispose: () => void } | undefined> {
@@ -15,7 +16,11 @@ async function parseFile(file: SourceFile): Promise<{ ast: ParsedSource; dispose
   return { ast: { language, root, tests }, dispose: () => tree.delete() };
 }
 
-export async function runRules(files: SourceFile[], rules: Rule[], config: Pick<Config, "rules">): Promise<Finding[]> {
+export async function runRules(
+  files: SourceFile[],
+  rules: Rule[],
+  config: Pick<Config, "rules"> & Partial<Pick<Config, "allFiles">>,
+): Promise<Finding[]> {
   const all: Finding[] = [];
 
   for (const file of files) {
@@ -26,9 +31,12 @@ export async function runRules(files: SourceFile[], rules: Rule[], config: Pick<
     if (active.length === 0) continue;
 
     const parsed = active.some((r) => r.requiresAst) ? await parseFile(file) : undefined;
+    // AST rules only make sense on test code: skip production files unless `allFiles` is set.
+    const isTestCode = config.allFiles || (parsed ? parsed.ast.tests.length > 0 : false) || looksLikeTestPath(file.path);
     const fileFindings: Finding[] = [];
     try {
       for (const rule of active) {
+        if (rule.requiresAst && !isTestCode) continue;
         const override = config.rules[rule.id];
         rule.check({
           file,
