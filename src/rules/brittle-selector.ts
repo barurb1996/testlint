@@ -1,36 +1,21 @@
 import { callArgs, calleeName, calleeText, loc, stringValue } from "../adapters/js-utils.js";
 import type { Rule } from "../core/types.js";
+import { checkJava } from "./java/brittle-selector.js";
+import { analyzeSelector } from "./selectors.js";
 
 const ALWAYS_SELECTOR = new Set(["locator", "$", "$$", "$eval", "$$eval", "querySelector", "querySelectorAll", "waitForSelector"]);
 const PAGE_ACTIONS = new Set(["click", "dblclick", "fill", "type", "check", "uncheck", "hover", "textContent", "innerText"]);
 const BY_SELECTOR = /^By\.(?:xpath|css|cssSelector)$/;
-const ENGINE_PREFIX = /^(?:text|role|id|data-testid|testid|internal:)/i;
-
-export function analyzeSelector(raw: string, forceXpath = false): string | undefined {
-  const sel = raw.trim();
-  if (ENGINE_PREFIX.test(sel)) return undefined;
-  const xpath = forceXpath || /^(?:xpath=|\.?\/|\(\/)/.test(sel);
-  if (xpath) {
-    const path = sel.replace(/^xpath=/, "");
-    if (/\[\s*(?:\d+|last\(\)[^\]]*)\s*\]|position\(\)/.test(path)) return "XPath depends on element position";
-    if (/^\/[^/]/.test(path)) return "absolute XPath breaks on any layout change";
-    if (path.split("/").filter(Boolean).length >= 5) return "very long XPath chain";
-    return undefined;
-  }
-  if (/:(?:nth-child|nth-of-type|nth-last-child|first-child|last-child)\b/.test(sel)) return "CSS depends on element position";
-  if (sel.split(">").length - 1 >= 3) return "deep CSS child chain";
-  if (/\.(?:css|jss|sc|emotion)-[A-Za-z0-9_-]{4,}/.test(sel)) return "auto-generated CSS class name";
-  return undefined;
-}
-
 export const brittleSelector: Rule = {
   id: "brittle-selector",
   description: "Selector is tied to layout or generated names and breaks easily",
   defaultSeverity: "warning",
-  extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"],
+  extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".java"],
   requiresAst: true,
-  check({ ast, report }) {
+  check(ctx) {
+    const { ast, report } = ctx;
     if (!ast) return;
+    if (ast.language === "java") return checkJava(ctx);
     for (const call of ast.root.descendantsOfType("call_expression")) {
       const name = calleeName(call);
       const callee = calleeText(call);

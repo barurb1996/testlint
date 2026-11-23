@@ -1,14 +1,17 @@
 import { callArgs, calleeName, calleeText, loc } from "../adapters/js-utils.js";
 import type { Rule } from "../core/types.js";
+import { checkJava } from "./java/no-hard-sleep.js";
 
 export const noHardSleep: Rule = {
   id: "no-hard-sleep",
   description: "Fixed sleeps make tests slow and flaky; wait for a condition instead",
   defaultSeverity: "warning",
-  extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"],
+  extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".java"],
   requiresAst: true,
-  check({ ast, report }) {
+  check(ctx) {
+    const { ast, report } = ctx;
     if (!ast) return;
+    if (ast.language === "java") return checkJava(ctx);
     for (const call of ast.root.descendantsOfType("call_expression")) {
       const name = calleeName(call);
       const callee = calleeText(call);

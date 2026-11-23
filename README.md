@@ -2,14 +2,14 @@
 
 Linter for **test code**. Catches the mistakes that show up again and again in tests, especially AI-generated ones: no assertions, tautologies, hard sleeps, brittle selectors, swallowed errors, over-mocking.
 
-> **Status: early development (phase 1).** TypeScript/JavaScript with Playwright, Jest, Vitest and Mocha-style tests is supported. Java, Selenium-Java and Cucumber come next. Not published yet.
+> **Status: early development (phase 2).** TypeScript/JavaScript (Playwright, Jest, Vitest, Mocha) and Java (JUnit 4/5, TestNG, Selenium) are supported. Cucumber/Gherkin comes next. Not published yet.
 
-## Planned support
+## Support
 
 | Area | Targets |
 |---|---|
-| Languages | TypeScript, JavaScript, Java, Gherkin |
-| Frameworks | Playwright, Selenium, Cucumber, Jest/Vitest, JUnit/TestNG |
+| Languages | TypeScript, JavaScript, Java (Gherkin planned) |
+| Frameworks | Playwright, Jest, Vitest, Mocha, JUnit 4/5, TestNG, Selenium (Java + JS), Selenide (basic). Cucumber planned |
 
 ## Usage
 
@@ -41,12 +41,14 @@ Config goes in `.testlintrc.json`:
 | `brittle-selector` | warning | Positional/absolute XPath, `:nth-child`, deep CSS chains, generated class names, `.nth(n)` |
 | `skipped-test` | warning / error | `.skip`/`xit`/`.fixme` without a comment; `.only` is always an error |
 
+Java specifics: tests are methods annotated `@Test`, `@ParameterizedTest` or `@RepeatedTest`. `@Test(expected = ...)` / `@Test(expectedExceptions = ...)` count as an assertion. `@Disabled`/`@Ignore`/`@Test(enabled = false)` need a reason or a nearby comment. JUnit 3 style (`testFoo()` methods) is not detected.
+
 `no-assertion` is a heuristic: a helper whose name does not start with `assert`, `verify`, `check`, `ensure`, `validate` or `expect` is not recognised as an assertion. Silence individual cases with a comment (below) or rename the helper.
 
 ## Suppressing findings
 
 ```ts
-// testlint-disable-next-line no-hard-sleep -- waiting for a third-party widget
+// testlint-disable-next-line no-hard-sleep -- waiting for a third-party widget  (Java: same `//` comment)
 await page.waitForTimeout(1000);
 await page.waitForTimeout(2000); // testlint-disable-line no-hard-sleep
 // testlint-disable-file brittle-selector
@@ -58,7 +60,7 @@ Omit the rule ids to silence every rule. Put the reason after `--`.
 
 - [x] **Phase 0**: project skeleton, rule model, runner, console + JSON reporters, CI
 - [x] **Phase 1**: TS/JS + Playwright/Jest/Vitest (no-assertion, tautology, hard-sleep, brittle-selector, skipped-test), tree-sitter parsing, suppression comments
-- [ ] **Phase 2**: Java + Selenium + JUnit/TestNG
+- [x] **Phase 2**: Java + Selenium + JUnit/TestNG (all five rules)
 - [ ] **Phase 3**: Cucumber / Gherkin
 - [ ] **Phase 4**: SARIF reporter, GitHub Action, `--fix`
 - [ ] **Phase 5**: optional LLM-backed semantic rules

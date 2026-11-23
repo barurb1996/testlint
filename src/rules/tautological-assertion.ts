@@ -1,6 +1,7 @@
 import { callArgs, calleeText, isLiteral, loc } from "../adapters/js-utils.js";
 import type { Rule } from "../core/types.js";
 import type { SyntaxNode } from "../parsers/tree-sitter.js";
+import { checkJava } from "./java/tautological-assertion.js";
 
 const SAME_VALUE_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
 const ASSERT_SAME = /^assert(?:\.(?:equal|strictEqual|deepEqual|deepStrictEqual))?$/;
@@ -32,10 +33,12 @@ export const tautologicalAssertion: Rule = {
   id: "tautological-assertion",
   description: "Assertion compares a literal or a value with itself, so it can never meaningfully fail",
   defaultSeverity: "error",
-  extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"],
+  extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".java"],
   requiresAst: true,
-  check({ ast, report }) {
+  check(ctx) {
+    const { ast, report } = ctx;
     if (!ast) return;
+    if (ast.language === "java") return checkJava(ctx);
     for (const call of ast.root.descendantsOfType("call_expression")) {
       const callee = calleeText(call);
 

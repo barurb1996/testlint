@@ -1,4 +1,5 @@
 import { extname } from "node:path";
+import { findJavaTests } from "../adapters/java-tests.js";
 import { findJsTests } from "../adapters/js-tests.js";
 import { languageFor, parseSource } from "../parsers/tree-sitter.js";
 import type { Config } from "./config.js";
@@ -10,7 +11,7 @@ async function parseFile(file: SourceFile): Promise<{ ast: ParsedSource; dispose
   if (!language) return undefined;
   const tree = await parseSource(language, file.content);
   const root = tree.rootNode;
-  const tests = language === "java" ? [] : findJsTests(root);
+  const tests = language === "java" ? findJavaTests(root) : findJsTests(root);
   return { ast: { language, root, tests }, dispose: () => tree.delete() };
 }
 

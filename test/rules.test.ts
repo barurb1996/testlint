@@ -66,6 +66,39 @@ describe("skipped-test", () => {
   });
 });
 
+describe("java", () => {
+  it("no-assertion: flags tests without assertions", async () => {
+    expect(lines(await lint("no-assertion", "no-assertion/BadTest.java"))).toEqual([2, 7, 10]);
+  });
+  it("no-assertion: accepts assertions, verify, expected exceptions, helpers, disabled tests", async () => {
+    expect(await lint("no-assertion", "no-assertion/GoodTest.java")).toEqual([]);
+  });
+  it("tautological-assertion: flags literal and self comparisons", async () => {
+    expect(lines(await lint("tautological-assertion", "tautological-assertion/BadTest.java"))).toEqual([4, 5, 6, 11, 12, 17, 18]);
+  });
+  it("tautological-assertion: accepts real comparisons", async () => {
+    expect(await lint("tautological-assertion", "tautological-assertion/GoodTest.java")).toEqual([]);
+  });
+  it("no-hard-sleep: flags Thread.sleep and TimeUnit sleeps", async () => {
+    expect(lines(await lint("no-hard-sleep", "no-hard-sleep/BadTest.java"))).toEqual([4, 5, 6]);
+  });
+  it("no-hard-sleep: accepts explicit waits", async () => {
+    expect(await lint("no-hard-sleep", "no-hard-sleep/GoodTest.java")).toEqual([]);
+  });
+  it("brittle-selector: flags By.xpath/css, @FindBy, positional get()", async () => {
+    expect(lines(await lint("brittle-selector", "brittle-selector/BadTest.java"))).toEqual([2, 7, 8, 9, 10, 11]);
+  });
+  it("brittle-selector: accepts stable locators", async () => {
+    expect(await lint("brittle-selector", "brittle-selector/GoodTest.java")).toEqual([]);
+  });
+  it("skipped-test: flags @Disabled/@Ignore/enabled=false without reason", async () => {
+    expect(lines(await lint("skipped-test", "skipped-test/BadTest.java"))).toEqual([2, 6, 10]);
+  });
+  it("skipped-test: accepts reasons and comments", async () => {
+    expect(await lint("skipped-test", "skipped-test/GoodTest.java")).toEqual([]);
+  });
+});
+
 describe("suppression comments", () => {
   it("silences only the named rule on the targeted line", async () => {
     const content = await readFile("fixtures/suppression/suppressed.ts", "utf8");

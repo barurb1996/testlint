@@ -9,6 +9,8 @@ export interface TestCase {
   modifier?: TestModifier;
   call: SyntaxNode;
   body: SyntaxNode;
+  /** The test declares its own expectation, e.g. @Test(expected = X.class). */
+  implicitAssertion?: boolean;
   location: Location;
 }
 
