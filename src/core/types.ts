@@ -1,3 +1,4 @@
+import type { GherkinFeature } from "../adapters/gherkin.js";
 import type { TestCase } from "../adapters/js-tests.js";
 import type { Language, SyntaxNode } from "../parsers/tree-sitter.js";
 
@@ -38,6 +39,8 @@ export interface RuleContext {
   file: SourceFile;
   /** Present when the file's language has a parser and the rule sets `requiresAst`. */
   ast?: ParsedSource;
+  /** Present for `.feature` files that are valid Gherkin. */
+  feature?: GherkinFeature;
   /** Report a problem. The runner fills in ruleId, file and default severity. */
   report(problem: { message: string; location: Location; severity?: Severity }): void;
 }
@@ -51,4 +54,18 @@ export interface Rule {
   /** Set to have the runner parse the file and pass `ctx.ast`. */
   requiresAst?: boolean;
   check(context: RuleContext): void;
+}
+
+/** What a project-wide rule sees: every scanned file at once. */
+export interface ProjectContext {
+  files: SourceFile[];
+  report(file: string, problem: { message: string; location: Location; severity?: Severity }): void;
+}
+
+/** A rule that needs to compare files with each other (e.g. feature steps vs step definitions). */
+export interface ProjectRule {
+  id: string;
+  description: string;
+  defaultSeverity: Severity;
+  check(context: ProjectContext): Promise<void>;
 }

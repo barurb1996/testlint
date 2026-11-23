@@ -1,5 +1,5 @@
 import { callArgs, calleeName, calleeText, loc } from "../adapters/js-utils.js";
-import type { Rule } from "../core/types.js";
+import type { Rule, RuleContext } from "../core/types.js";
 import type { SyntaxNode } from "../parsers/tree-sitter.js";
 import { checkJava } from "./java/no-hard-sleep.js";
 
@@ -13,13 +13,26 @@ function isInsideMock(node: SyntaxNode): boolean {
   return false;
 }
 
+const WAIT_STEP = /\b(?:wait|sleep|pause)\w*\b.{0,30}?(?:\d+(?:\.\d+)?|<[^>]+>)\s*(?:ms|milliseconds?|seconds?|secs?|minutes?|mins?)\b/i;
+
+function checkFeature({ feature, report }: RuleContext): void {
+  if (!feature || feature.isKarate) return;
+  const steps = [...feature.background, ...feature.scenarios.flatMap((sc) => sc.steps)];
+  for (const step of steps) {
+    if (WAIT_STEP.test(step.text)) {
+      report({ message: `Fixed wait in step "${step.text}". Wait for a condition instead ("... until the page shows X").`, location: step.location });
+    }
+  }
+}
+
 export const noHardSleep: Rule = {
   id: "no-hard-sleep",
   description: "Fixed sleeps make tests slow and flaky; wait for a condition instead",
   defaultSeverity: "warning",
-  extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".java"],
+  extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".java", ".feature"],
   requiresAst: true,
   check(ctx) {
+    if (ctx.feature) return checkFeature(ctx);
     const { ast, report } = ctx;
     if (!ast) return;
     if (ast.language === "java") return checkJava(ctx);

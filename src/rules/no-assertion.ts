@@ -1,6 +1,6 @@
 import { invName, invObject, javaString } from "../adapters/java-utils.js";
 import { calleeName, calleeText } from "../adapters/js-utils.js";
-import type { Rule } from "../core/types.js";
+import type { Rule, RuleContext } from "../core/types.js";
 import type { Language, SyntaxNode } from "../parsers/tree-sitter.js";
 
 // Word-boundary match: `checkLogin` / `assertThat` / `verify_ok` yes, `checkoutPage` / `expected` no.
@@ -120,13 +120,24 @@ function hasAssertion(
   return false;
 }
 
+function checkFeature({ feature, report }: RuleContext): void {
+  if (!feature || feature.isKarate) return;
+  const backgroundAsserts = feature.background.some((s) => s.type === "Outcome");
+  for (const sc of feature.scenarios) {
+    if (sc.steps.length === 0 || backgroundAsserts || sc.steps.some((s) => s.type === "Outcome")) continue;
+    report({ message: `Scenario "${sc.name}" has no Then step, so it verifies nothing.`, location: sc.location });
+  }
+}
+
 export const noAssertion: Rule = {
   id: "no-assertion",
   description: "Test has no assertion, so it can only fail by throwing",
   defaultSeverity: "error",
-  extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".java"],
+  extensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".java", ".feature"],
   requiresAst: true,
-  check({ ast, report }) {
+  check(ctx) {
+    if (ctx.feature) return checkFeature(ctx);
+    const { ast, report } = ctx;
     if (!ast || ast.tests.length === 0) return;
     const helpers = indexHelpers(ast.root, ast.language);
     for (const t of ast.tests) {

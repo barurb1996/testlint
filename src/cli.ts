@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { loadConfig } from "./core/config.js";
 import { collectFiles } from "./core/files.js";
 import { runRules } from "./core/runner.js";
-import { allRules } from "./rules/index.js";
+import { allRules, projectRules } from "./rules/index.js";
 import { formatConsole } from "./reporters/console.js";
 import { formatJson } from "./reporters/json.js";
 
@@ -31,8 +31,9 @@ async function main(): Promise<number> {
   }
 
   if (positionals[0] === "rules") {
-    if (allRules.length === 0) process.stdout.write("No rules yet.\n");
-    for (const r of allRules) process.stdout.write(`${r.id}  (${r.defaultSeverity})  ${r.description}\n`);
+    const rows = [...allRules, ...projectRules];
+    const width = Math.max(...rows.map((r) => r.id.length));
+    for (const r of rows) process.stdout.write(`${r.id.padEnd(width)}  ${r.defaultSeverity.padEnd(7)}  ${r.description}\n`);
     return 0;
   }
 
@@ -46,7 +47,7 @@ async function main(): Promise<number> {
   const include = positionals.length > 0 ? positionals : config.include;
   const { files, skipped } = await collectFiles(cwd, include, config.exclude);
   for (const s of skipped) process.stderr.write(`testlint: skipped ${s.path} (${s.reason})\n`);
-  const findings = await runRules(files, allRules, config);
+  const findings = await runRules(files, allRules, config, projectRules);
 
   const out = values.format === "json" ? formatJson(findings, files.length) : formatConsole(findings, files.length);
   process.stdout.write(out);
