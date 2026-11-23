@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { runRules } from "../src/core/runner.js";
 import { formatConsole } from "../src/reporters/console.js";
 import { formatJson } from "../src/reporters/json.js";
-import type { Rule } from "../src/core/types.js";
+import type { Finding, Rule } from "../src/core/types.js";
 
 const noTodo: Rule = {
   id: "no-todo",
@@ -23,25 +23,28 @@ const files = [
 ];
 
 describe("runRules", () => {
-  it("reports findings with defaults and respects extensions", () => {
-    const f = runRules(files, [noTodo], { rules: {} });
+  it("reports findings with defaults and respects extensions", async () => {
+    const f = await runRules(files, [noTodo], { rules: {} });
     expect(f).toEqual([
       { ruleId: "no-todo", severity: "warning", message: "TODO found", file: "a.ts", location: { line: 2, column: 4 } },
     ]);
   });
 
-  it("applies severity override", () => {
-    const f = runRules(files, [noTodo], { rules: { "no-todo": "error" } });
+  it("applies severity override", async () => {
+    const f = await runRules(files, [noTodo], { rules: { "no-todo": "error" } });
     expect(f[0]?.severity).toBe("error");
   });
 
-  it("skips rules set to off", () => {
-    expect(runRules(files, [noTodo], { rules: { "no-todo": "off" } })).toEqual([]);
+  it("skips rules set to off", async () => {
+    expect(await runRules(files, [noTodo], { rules: { "no-todo": "off" } })).toEqual([]);
   });
 });
 
 describe("reporters", () => {
-  const findings = runRules(files, [noTodo], { rules: {} });
+  let findings: Finding[] = [];
+  beforeAll(async () => {
+    findings = await runRules(files, [noTodo], { rules: {} });
+  });
 
   it("console: summary for clean run", () => {
     expect(formatConsole([], 3)).toContain("no problems found (3 files scanned)");

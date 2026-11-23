@@ -1,33 +1,55 @@
 import { extname } from "node:path";
+import { findJsTests } from "../adapters/js-tests.js";
+import { languageFor, parseSource } from "../parsers/tree-sitter.js";
 import type { Config } from "./config.js";
-import type { Finding, Rule, SourceFile } from "./types.js";
+import { applySuppressions } from "./suppress.js";
+import type { Finding, ParsedSource, Rule, SourceFile } from "./types.js";
 
-export function runRules(files: SourceFile[], rules: Rule[], config: Pick<Config, "rules">): Finding[] {
-  const findings: Finding[] = [];
+async function parseFile(file: SourceFile): Promise<{ ast: ParsedSource; dispose: () => void } | undefined> {
+  const language = languageFor(extname(file.path));
+  if (!language) return undefined;
+  const tree = await parseSource(language, file.content);
+  const root = tree.rootNode;
+  const tests = language === "java" ? [] : findJsTests(root);
+  return { ast: { language, root, tests }, dispose: () => tree.delete() };
+}
+
+export async function runRules(files: SourceFile[], rules: Rule[], config: Pick<Config, "rules">): Promise<Finding[]> {
+  const all: Finding[] = [];
 
   for (const file of files) {
     const ext = extname(file.path);
-    for (const rule of rules) {
-      const override = config.rules[rule.id];
-      if (override === "off") continue;
-      if (rule.extensions?.length && !rule.extensions.includes(ext)) continue;
+    const active = rules.filter(
+      (r) => config.rules[r.id] !== "off" && (!r.extensions?.length || r.extensions.includes(ext)),
+    );
+    if (active.length === 0) continue;
 
-      rule.check({
-        file,
-        report: ({ message, location, severity }) => {
-          findings.push({
-            ruleId: rule.id,
-            severity: severity ?? override ?? rule.defaultSeverity,
-            message,
-            file: file.path,
-            location,
-          });
-        },
-      });
+    const parsed = active.some((r) => r.requiresAst) ? await parseFile(file) : undefined;
+    const fileFindings: Finding[] = [];
+    try {
+      for (const rule of active) {
+        const override = config.rules[rule.id];
+        rule.check({
+          file,
+          ast: rule.requiresAst ? parsed?.ast : undefined,
+          report: ({ message, location, severity }) => {
+            fileFindings.push({
+              ruleId: rule.id,
+              severity: (override && override !== "off" ? override : undefined) ?? severity ?? rule.defaultSeverity,
+              message,
+              file: file.path,
+              location,
+            });
+          },
+        });
+      }
+    } finally {
+      parsed?.dispose();
     }
+    all.push(...applySuppressions(fileFindings, file.content));
   }
 
-  return findings.sort(
+  return all.sort(
     (a, b) => a.file.localeCompare(b.file) || a.location.line - b.location.line || a.location.column - b.location.column,
   );
 }

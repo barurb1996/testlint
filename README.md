@@ -2,7 +2,7 @@
 
 Linter for **test code**. Catches the mistakes that show up again and again in tests, especially AI-generated ones: no assertions, tautologies, hard sleeps, brittle selectors, swallowed errors, over-mocking.
 
-> **Status: early development (phase 0).** The engine, CLI and reporters work; the first rules land in phase 1. Not published yet.
+> **Status: early development (phase 1).** TypeScript/JavaScript with Playwright, Jest, Vitest and Mocha-style tests is supported. Java, Selenium-Java and Cucumber come next. Not published yet.
 
 ## Planned support
 
@@ -11,7 +11,7 @@ Linter for **test code**. Catches the mistakes that show up again and again in t
 | Languages | TypeScript, JavaScript, Java, Gherkin |
 | Frameworks | Playwright, Selenium, Cucumber, Jest/Vitest, JUnit/TestNG |
 
-## Usage (once rules exist)
+## Usage
 
 ```bash
 npx testlint-cli ./tests
@@ -31,10 +31,33 @@ Config goes in `.testlintrc.json`:
 }
 ```
 
+## Rules
+
+| Rule | Default | Catches |
+|---|---|---|
+| `no-assertion` | error | Tests with no `expect`/`assert`/`verify*`/`check*` call, including empty tests |
+| `tautological-assertion` | error | `expect(true).toBe(true)`, `expect(x).toBe(x)`, `assert(true)` |
+| `no-hard-sleep` | warning | `waitForTimeout`, `sleep`, `await new Promise(r => setTimeout(r, n))` |
+| `brittle-selector` | warning | Positional/absolute XPath, `:nth-child`, deep CSS chains, generated class names, `.nth(n)` |
+| `skipped-test` | warning / error | `.skip`/`xit`/`.fixme` without a comment; `.only` is always an error |
+
+`no-assertion` is a heuristic: a helper whose name does not start with `assert`, `verify`, `check`, `ensure`, `validate` or `expect` is not recognised as an assertion. Silence individual cases with a comment (below) or rename the helper.
+
+## Suppressing findings
+
+```ts
+// testlint-disable-next-line no-hard-sleep -- waiting for a third-party widget
+await page.waitForTimeout(1000);
+await page.waitForTimeout(2000); // testlint-disable-line no-hard-sleep
+// testlint-disable-file brittle-selector
+```
+
+Omit the rule ids to silence every rule. Put the reason after `--`.
+
 ## Roadmap
 
 - [x] **Phase 0**: project skeleton, rule model, runner, console + JSON reporters, CI
-- [ ] **Phase 1**: TS/JS + Playwright (no-assertion, tautology, hard-sleep, brittle-selector, skipped-test)
+- [x] **Phase 1**: TS/JS + Playwright/Jest/Vitest (no-assertion, tautology, hard-sleep, brittle-selector, skipped-test), tree-sitter parsing, suppression comments
 - [ ] **Phase 2**: Java + Selenium + JUnit/TestNG
 - [ ] **Phase 3**: Cucumber / Gherkin
 - [ ] **Phase 4**: SARIF reporter, GitHub Action, `--fix`

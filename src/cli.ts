@@ -45,7 +45,7 @@ async function main(): Promise<number> {
   const config = await loadConfig(cwd);
   const include = positionals.length > 0 ? positionals : config.include;
   const files = await collectFiles(cwd, include, config.exclude);
-  const findings = runRules(files, allRules, config);
+  const findings = await runRules(files, allRules, config);
 
   const out = values.format === "json" ? formatJson(findings, files.length) : formatConsole(findings, files.length);
   process.stdout.write(out);
