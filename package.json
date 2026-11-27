@@ -20,6 +20,7 @@
     "dev": "tsc -p tsconfig.build.json --watch",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "pretest": "npm run build",
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck && npm test"
   },
